@@ -110,6 +110,178 @@ L'algorithme glouton ne garantit pas toujours le nombre maximal d'ateliers pourv
 
 Une stratégie avec retour arrière pourrait parfois trouver une meilleure répartition, mais elle serait plus complexe.
 
+### Pseudo-code de l'affectation
+
+```text
+DÉBUT
+
+    SI ateliers ou benevoles ne sont pas des tableaux ALORS
+        Lever une TypeError
+    FIN SI
+
+    Initialiser affectations et nonPourvus
+
+    POUR CHAQUE bénévole
+        Initialiser sa charge à 0
+        Initialiser ses occupations à une liste vide
+    FIN POUR
+
+    POUR CHAQUE atelier
+        Convertir son heure de début en minutes
+        Calculer son heure de fin
+
+        POUR CHAQUE bénévole
+            SI le bénévole possède la compétence nécessaire
+            ET est disponible pendant toute la durée de l'atelier ALORS
+                Ajouter le bénévole aux candidats
+            FIN SI
+        FIN POUR
+    FIN POUR
+
+    Trier les ateliers par nombre croissant de candidats
+    En cas d'égalité, trier par date puis par heure de début
+
+    POUR CHAQUE atelier préparé
+
+        Écarter les candidats ayant une occupation incompatible
+
+        Trier les candidats libres par charge croissante
+        En cas d'égalité, trier par identifiant
+
+        SI aucun candidat n'est libre ALORS
+            Ajouter l'atelier à nonPourvus
+        SINON
+            Choisir le premier candidat
+            Enregistrer son affectation
+            Augmenter sa charge de 1
+            Ajouter le créneau à ses occupations
+        FIN SI
+
+    FIN POUR
+
+    Trier les identifiants des ateliers non pourvus
+
+    RETOURNER affectations et nonPourvus
+
+FIN
+```
+
+### Complexité algorithmique
+
+On note :
+
+- a : le nombre d'ateliers.
+- b : le nombre de bénévoles.
+- c : le nombre maximal de compétences par bénévole.
+- d : le nombre maximal de créneaux de disponibilité par bénévole.
+
+| Opération                            | Complexité temporelle       |
+| ------------------------------------ | --------------------------- |
+| Initialisation des bénévoles         | O(b)                        |
+| Recherche des candidats              | O(a × b × (c + d))          |
+| Tri des ateliers                     | O(a log a)                  |
+| Vérification des conflits d'horaires | O(a² × b), borne supérieure |
+| Tri des candidats libres             | O(a × b log b)              |
+| Tri des ateliers non pourvus         | O(a log a)                  |
+
+La recherche des candidats nécessite de parcourir les bénévoles pour chaque atelier. Les méthodes `includes` et `some` parcourent respectivement les compétences et les disponibilités.
+
+La vérification des conflits parcourt les occupations déjà enregistrées pour chaque candidat. Dans le pire cas, un bénévole peut avoir jusqu'à a occupations.
+
+La complexité temporelle totale est donc majorée par :
+
+`O(a × b × (c + d) + a log a + a² × b + a × b log b)`
+
+Cette estimation suppose un coût de tri en O(n log n) et des comparaisons de chaînes de longueur bornée.
+
+Si le nombre de compétences et de disponibilités est considéré comme constant, la complexité se simplifie en :
+
+`O(a log a + a² × b + a × b log b)`
+
+La complexité spatiale est de `O(a × b + a + b)`, principalement à cause des listes de candidats, des occupations et des affectations.
+
+### Exemple déroulé à la main
+
+Les données suivantes constituent un exemple fictif destiné à illustrer le fonctionnement de l'algorithme.
+
+Les trois ateliers ont lieu le même jour.
+
+#### Ateliers
+
+| Identifiant | Catégorie | Début | Fin   |
+| ----------- | --------- | ----- | ----- |
+| A01         | Vélos     | 09:00 | 10:00 |
+| A02         | Textiles  | 09:30 | 10:30 |
+| A03         | Vélos     | 10:00 | 11:00 |
+
+#### Bénévoles
+
+| Identifiant | Compétences     | Disponibilité |
+| ----------- | --------------- | ------------- |
+| B01         | Vélos, Textiles | 09:00–12:00   |
+| B02         | Vélos           | 09:00–12:00   |
+
+#### Étape 1 : recherche des candidats
+
+| Atelier | Candidats | Nombre |
+| ------- | --------- | ------ |
+| A01     | B01, B02  | 2      |
+| A02     | B01       | 1      |
+| A03     | B01, B02  | 2      |
+
+#### Étape 2 : tri des ateliers
+
+L'atelier A02 est prioritaire, car il ne possède qu'un seul candidat.
+
+Les ateliers A01 et A03 possèdent deux candidats chacun. Ils sont donc départagés par leur heure de début.
+
+Ordre de traitement : A02 → A01 → A03.
+
+#### Étape 3 : affectation de A02
+
+B01 est le seul candidat compétent et disponible.
+
+- Affectation : A02 → B01.
+- Charge de B01 : 1.
+- Charge de B02 : 0.
+
+#### Étape 4 : affectation de A01
+
+B01 est déjà occupé de 09:30 à 10:30.
+
+Son occupation chevauche le créneau de A01, prévu de 09:00 à 10:00.
+
+B01 est donc écarté.
+
+- Affectation : A01 → B02.
+- Charge de B01 : 1.
+- Charge de B02 : 1.
+
+#### Étape 5 : affectation de A03
+
+B01 est encore occupé jusqu'à 10:30.
+
+B02 termine son premier atelier à 10:00, exactement à l'heure de début de A03. Il n'y a donc pas de chevauchement.
+
+- Affectation : A03 → B02.
+- Charge de B01 : 1.
+- Charge de B02 : 2.
+
+#### Résultat final
+
+```js
+{
+    affectations: {
+        A02: 'B01',
+        A01: 'B02',
+        A03: 'B02'
+    },
+    nonPourvus: []
+}
+```
+
+Les trois ateliers sont pourvus. Les compétences, les disponibilités et les contraintes de chevauchement sont respectées.
+
 ## 7. Tests automatisés
 
 Le projet utilise le module de test intégré à Node.js.
