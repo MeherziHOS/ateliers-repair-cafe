@@ -24,6 +24,89 @@ Le moteur métier comprend neuf fonctions :
 
 Les fonctions sont conçues pour ne pas modifier les données reçues.
 
+## Exemples d'utilisation
+
+Les fonctions du moteur métier peuvent être importées depuis le fichier `src/ateliers.js`.
+
+### Normaliser un texte
+
+```js
+import { normaliserTexte } from './src/ateliers.js';
+
+const resultat = normaliserTexte('Électroménager');
+
+console.log(resultat);
+// electromenager
+```
+
+### Affecter les bénévoles aux ateliers
+
+```js
+import { affecterBenevoles } from './src/ateliers.js';
+
+const ateliers = [
+    {
+        id: 'A01',
+        categorie: 'velos',
+        date: '2026-11-07',
+        debut: '09:00',
+        dureeMinutes: 60,
+    },
+    {
+        id: 'A02',
+        categorie: 'textiles',
+        date: '2026-11-07',
+        debut: '09:30',
+        dureeMinutes: 60,
+    },
+];
+
+const benevoles = [
+    {
+        id: 'B01',
+        competences: ['velos', 'textiles'],
+        disponibilites: [
+            {
+                date: '2026-11-07',
+                debut: '09:00',
+                fin: '12:00',
+            },
+        ],
+    },
+    {
+        id: 'B02',
+        competences: ['velos'],
+        disponibilites: [
+            {
+                date: '2026-11-07',
+                debut: '09:00',
+                fin: '12:00',
+            },
+        ],
+    },
+];
+
+const resultat = affecterBenevoles(ateliers, benevoles);
+
+console.log(resultat);
+```
+
+Résultat attendu :
+
+```js
+{
+    affectations: {
+        A02: 'B01',
+        A01: 'B02'
+    },
+    nonPourvus: []
+}
+```
+
+L'algorithme traite en priorité les ateliers ayant le moins de candidats. Il respecte les compétences, les disponibilités et les contraintes de chevauchement des horaires.
+
+Les données d'entrée ne sont pas modifiées.
+
 ## Technologies utilisées
 
 - JavaScript (modules ES)
